@@ -3,6 +3,7 @@ import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Nav from '../components/Nav'
 import Footer from '../components/Footer'
+import ShowCard from '../components/ShowCard'
 
 // Lowercase, remove accents, and drop spaces/dashes/dots so
 // "Li Zhuo yang", "LI ZHUOYANG" and "li-zhuoyang" all become "lizhuoyang"
@@ -99,7 +100,21 @@ function SearchContent() {
       ) : (
         <div className="search-grid">
           {results.map((show: any) => (
-            <a href={`/show/${show.id}`} key={show.id} className="card" style={{textDecoration:'none'}}>
+            <ShowCard
+              key={show.id}
+              show={{
+                id: show.id,
+                title: show.title,
+                short_title: show.short_title ?? null,
+                description: show.description ?? null,
+                genre: show.genre ?? null,
+                thumbnail_url: show.thumbnail_url ?? null,
+                hover_image_url: show.hover_image_url ?? null,
+              }}
+              href={`/show/${show.id}`}
+              className="card"
+              style={{textDecoration:'none'}}
+            >
               <div className="card-poster">
                 {show.thumbnail_url ? (
                   <img
@@ -113,7 +128,7 @@ function SearchContent() {
                 )}
               </div>
               <div className="card-title">{show.short_title || show.title}</div>
-            </a>
+            </ShowCard>
           ))}
         </div>
       )}

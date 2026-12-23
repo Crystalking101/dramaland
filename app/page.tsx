@@ -2,6 +2,7 @@ import Nav from './components/Nav'
 import Footer from './components/Footer'
 import HeroBanner from './components/HeroBanner'
 import ScrollRow from './components/ScrollRow'
+import ShowCard from './components/ShowCard'
 
 async function getShows() {
   const res = await fetch(
@@ -33,6 +34,19 @@ async function getTrendingActors() {
   return res.json()
 }
 
+// Only the fields the hover card needs (keeps the page light)
+function hoverData(show: any) {
+  return {
+    id: show.id,
+    title: show.title,
+    short_title: show.short_title ?? null,
+    description: show.description ?? null,
+    genre: show.genre ?? null,
+    thumbnail_url: show.thumbnail_url ?? null,
+    hover_image_url: show.hover_image_url ?? null,
+  }
+}
+
 function ShowRow({ title, shows, seeAllHref }: { title: string, shows: any[], seeAllHref?: string }) {
   if (shows.length === 0) return null
   return (
@@ -45,7 +59,7 @@ function ShowRow({ title, shows, seeAllHref }: { title: string, shows: any[], se
       </div>
       <ScrollRow className="cards-row">
         {shows.map((show: any) => (
-          <a href={`/show/${show.id}`} key={show.id} className="card" style={{textDecoration:'none'}}>
+          <ShowCard key={show.id} show={hoverData(show)} href={`/show/${show.id}`} className="card" style={{textDecoration:'none'}}>
             <div className="card-poster">
               {show.thumbnail_url ? (
                 <img
@@ -59,7 +73,7 @@ function ShowRow({ title, shows, seeAllHref }: { title: string, shows: any[], se
               )}
             </div>
             <div className="card-title">{show.short_title || show.title}</div>
-          </a>
+          </ShowCard>
         ))}
       </ScrollRow>
     </div>
@@ -83,7 +97,8 @@ function Top10Row({ shows }: { shows: any[] }) {
         paddingTop: '8px',
       }}>
         {top10.map((show: any, index: number) => (
-          <a
+          <ShowCard
+            show={hoverData(show)}
             href={`/show/${show.id}`}
             key={show.id}
             style={{
@@ -113,7 +128,7 @@ function Top10Row({ shows }: { shows: any[] }) {
               {index + 1}
             </div>
             {/* Card */}
-            <div style={{
+            <div data-hover-anchor style={{
               position: 'relative',
               zIndex: 1,
               width: '115px',
@@ -134,7 +149,7 @@ function Top10Row({ shows }: { shows: any[] }) {
                 <div className="card-poster-bg p1" style={{width:'100%', height:'100%'}}/>
               )}
             </div>
-          </a>
+          </ShowCard>
         ))}
       </ScrollRow>
     </div>
