@@ -6,6 +6,16 @@ const ROTATE_MS = 10000 // auto-rotate every 10 seconds
 const SLIDE_MS = 600 // how long the glide takes
 const MAX_CHIPS = 4 // genre chips shown on desktop (phones show 3)
 
+// Title fonts you can pick in the admin (keep this list the same in the admin page)
+const TITLE_FONTS: { name: string; family: string; size: number }[] = [
+  { name: 'Playfair Display', family: "'Playfair Display', serif", size: 28 },
+  { name: 'Cinzel', family: "'Cinzel', serif", size: 26 },
+  { name: 'Cormorant Garamond', family: "'Cormorant Garamond', serif", size: 34 },
+  { name: 'Great Vibes', family: "'Great Vibes', cursive", size: 42 },
+  { name: 'Bebas Neue', family: "'Bebas Neue', sans-serif", size: 38 },
+]
+const isHex = (c: any) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)
+
 function getGenres(show: any): string[] {
   const raw = show?.genre
   if (!raw) return []
@@ -189,6 +199,16 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
 
   const genres = getGenres(textShow)
 
+  // Title: logo image first, then styled text, then the plain default
+  const titleLogo: string | null = textShow.title_logo_url ? String(textShow.title_logo_url).trim() || null : null
+  const titleFont = TITLE_FONTS.find((f) => f.name === textShow.title_font) || null
+  const titleStyle: React.CSSProperties = {}
+  if (titleFont) {
+    titleStyle.fontFamily = titleFont.family
+    titleStyle.fontSize = titleFont.size
+  }
+  if (isHex(textShow.title_color)) titleStyle.color = textShow.title_color
+
   function onTouchStart(e: React.TouchEvent) {
     const t = e.touches[0]
     touchStart.current = { x: t.clientX, y: t.clientY }
@@ -222,6 +242,7 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
   return (
     <>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Cormorant+Garamond:wght@700&family=Great+Vibes&family=Bebas+Neue&display=swap');
         .hero-inner { position: relative; width: 100%; height: 680px; margin-bottom: -100px; overflow: hidden; background: #17141C; }
         .section { position: relative; z-index: 1; }
         .hero-slide { position: absolute; inset: 0; }
@@ -240,6 +261,7 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
         @media (min-width: 641px) {
           div.section { padding-left: 72px; padding-right: 72px; }
         }
+        .hero-title-logo { display: block; max-width: 100%; max-height: 120px; width: auto; height: auto; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.6)); }
         .hero-title { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; color: #fff; line-height: 1.15; margin-bottom: 40px; text-shadow: 0 4px 12px rgba(0,0,0,0.9); }
         .hero-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
         .hero-chip { padding: 5px 12px; border-radius: 6px; background: rgba(255,255,255,0.16); color: #F0EEE8; font-size: 13px; line-height: 1.3; }
@@ -260,6 +282,7 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
           .hero-inner { height: 530px; margin-bottom: -70px; }
           .hero-fade-bottom { height: 280px; }
           .hero-title { margin-bottom: 24px; }
+          .hero-title-logo { max-height: 84px; }
           .hero-fade-left { width: 100%; background: linear-gradient(to right, rgba(23,20,28,0.6) 0%, rgba(23,20,28,0) 100%); }
           .hero-content { bottom: 100px; left: 28px; right: 28px; max-width: none; }
           .hero-chip:nth-child(n+4) { display: none; }
@@ -294,8 +317,12 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
 
         {/* Content */}
         <div className="hero-content" style={{opacity: textVisible ? 1 : 0}}>
-          <div className="hero-title">
-            {textShow.title}
+          <div className="hero-title" style={titleLogo ? undefined : titleStyle}>
+            {titleLogo ? (
+              <img className="hero-title-logo" src={titleLogo} alt={textShow.title} referrerPolicy="no-referrer" />
+            ) : (
+              textShow.title
+            )}
           </div>
 
           {/* Genre chips */}
