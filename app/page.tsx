@@ -1,6 +1,7 @@
 import Nav from './components/Nav'
 import Footer from './components/Footer'
 import HeroBanner from './components/HeroBanner'
+import ScrollRow from './components/ScrollRow'
 
 async function getShows() {
   const res = await fetch(
@@ -42,7 +43,7 @@ function ShowRow({ title, shows, seeAllHref }: { title: string, shows: any[], se
           <a href={seeAllHref} className="see-all" style={{textDecoration:'none', color:'inherit'}}>See All →</a>
         )}
       </div>
-      <div className="cards-row">
+      <ScrollRow className="cards-row">
         {shows.map((show: any) => (
           <a href={`/show/${show.id}`} key={show.id} className="card" style={{textDecoration:'none'}}>
             <div className="card-poster">
@@ -60,7 +61,7 @@ function ShowRow({ title, shows, seeAllHref }: { title: string, shows: any[], se
             <div className="card-title">{show.short_title || show.title}</div>
           </a>
         ))}
-      </div>
+      </ScrollRow>
     </div>
   )
 }
@@ -73,7 +74,7 @@ function Top10Row({ shows }: { shows: any[] }) {
       <div className="section-header">
         <div className="section-title">Top 10 on Drama Land Today</div>
       </div>
-      <div style={{
+      <ScrollRow style={{
         display: 'flex',
         gap: '0px',
         overflowX: 'auto',
@@ -135,7 +136,7 @@ function Top10Row({ shows }: { shows: any[] }) {
             </div>
           </a>
         ))}
-      </div>
+      </ScrollRow>
     </div>
   )
 }
@@ -147,7 +148,7 @@ function FanFavoriteActorsRow({ actors }: { actors: any[] }) {
       <div className="section-header">
         <div className="section-title">Fan Favorites ⭐</div>
       </div>
-      <div style={{display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '16px'}}>
+      <ScrollRow style={{display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '16px'}}>
         {actors.map((actor: any) => (
           <a
             href={`/actors/${actor.id}`}
@@ -182,7 +183,7 @@ function FanFavoriteActorsRow({ actors }: { actors: any[] }) {
             </div>
           </a>
         ))}
-      </div>
+      </ScrollRow>
     </div>
   )
 }

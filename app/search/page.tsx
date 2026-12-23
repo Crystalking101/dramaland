@@ -4,6 +4,16 @@ import { useSearchParams } from 'next/navigation'
 import Nav from '../components/Nav'
 import Footer from '../components/Footer'
 
+// Lowercase, remove accents, and drop spaces/dashes/dots so
+// "Li Zhuo yang", "LI ZHUOYANG" and "li-zhuoyang" all become "lizhuoyang"
+function clean(text: string | null | undefined) {
+  return (text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}]/gu, '')
+}
+
 function SearchContent() {
   const searchParams = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('q') || '')
@@ -40,12 +50,26 @@ function SearchContent() {
       return
     }
     const q = query.toLowerCase()
-    const filtered = allShows.filter((show: any) =>
-      show.title?.toLowerCase().includes(q) ||
-      show.genre?.toLowerCase().includes(q) ||
-      show.description?.toLowerCase().includes(q) ||
-      show.cast?.toLowerCase().includes(q)
-    )
+    const qClean = clean(query)
+    const filtered = allShows.filter((show: any) => {
+      // Old matching still works (genre and description keep their spaces)
+      if (
+        show.title?.toLowerCase().includes(q) ||
+        show.genre?.toLowerCase().includes(q) ||
+        show.description?.toLowerCase().includes(q) ||
+        show.cast?.toLowerCase().includes(q)
+      ) return true
+
+      if (!qClean) return false
+
+      // New matching: ignore spaces, dashes, accents in titles and cast
+      if (clean(show.title).includes(qClean)) return true
+      if (clean(show.short_title).includes(qClean)) return true
+
+      // Check each actor name on its own so a search can't match across two names
+      const names = (show.cast || '').split(/[,&/;、]|\band\b/i)
+      return names.some((name: string) => clean(name).includes(qClean))
+    })
     setResults(filtered)
   }, [query, allShows])
 
