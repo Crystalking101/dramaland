@@ -267,37 +267,6 @@ export default function Nav() {
         }}
         className="mobile-menu"
         >
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: 'rgba(255,255,255,0.06)',
-            borderRadius: '8px',
-            padding: '10px 14px',
-            marginBottom: '8px',
-          }}>
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-              <circle cx="6.5" cy="6.5" r="5" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5"/>
-              <path d="M10.5 10.5L14 14" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5" strokeLinecap="round"/>
-            </svg>
-            <input
-              type="text"
-              placeholder="Search titles, actors, genres..."
-              value={searchQuery}
-              onChange={e => handleSearchChange(e.target.value)}
-              onKeyDown={handleSearch}
-              style={{
-                background: 'none',
-                border: 'none',
-                outline: 'none',
-                color: '#fff',
-                fontSize: '14px',
-                width: '100%',
-                fontFamily: 'inherit',
-              }}
-            />
-          </div>
-
           {[
             { label: 'Home', href: '/' },
             { label: 'New', href: '/recent' },
@@ -379,6 +348,7 @@ export default function Nav() {
         .search-mobile { display: none !important; }
         @media (max-width: 640px) {
           .site-nav { padding: 10px 20px !important; }
+          .site-nav .logo { font-size: 22px; font-weight: 700; margin-right: 0; }
           .nav-right { flex: 1; min-width: 0; margin-left: 12px; gap: 10px; }
           .search-desktop { flex: 1; width: auto; min-width: 0; border-radius: 10px; }
           .search-desktop:focus-within { width: auto; }
