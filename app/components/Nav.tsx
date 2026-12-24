@@ -86,7 +86,7 @@ export default function Nav() {
   return (
     <>
       <div style={{position: isHome ? 'fixed' : 'sticky', top: 0, left: 0, right: 0, zIndex: 100}}>
-      <nav style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 28px', border: 'none', background: 'transparent', position: 'relative'}}>
+      <nav className="site-nav" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 28px', border: 'none', background: 'transparent', backdropFilter: 'none', WebkitBackdropFilter: 'none', position: 'relative'}}>
         {/* Soft shade at the top so white text stays readable */}
         <div aria-hidden="true" style={{position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(to bottom, rgba(23,20,28,0.65) 0%, rgba(23,20,28,0) 100%)', opacity: solid ? 0 : 1, transition: 'opacity 300ms ease'}} />
         {/* Solid page color, fades in on scroll */}
@@ -376,11 +376,14 @@ export default function Nav() {
         .search-desktop-btn { background: none; border: none; cursor: pointer; padding: 8px 12px; display: flex; align-items: center; }
         .signin-pill { display: inline-flex; align-items: center; gap: 8px; background: #FB7185; color: #17141C; font-weight: 600; font-size: 14px; padding: 8px 18px; border-radius: 20px; text-decoration: none; white-space: nowrap; transition: filter 0.2s ease; }
         .signin-pill:hover { filter: brightness(1.08); }
+        .search-mobile { display: none !important; }
         @media (max-width: 640px) {
-          .search-desktop { display: none !important; }
-        }
-        @media (min-width: 641px) {
-          .search-mobile { display: none !important; }
+          .site-nav { padding: 10px 20px !important; }
+          .nav-right { flex: 1; min-width: 0; margin-left: 12px; gap: 10px; }
+          .search-desktop { flex: 1; width: auto; min-width: 0; border-radius: 10px; }
+          .search-desktop:focus-within { width: auto; }
+          .search-desktop-input { font-size: 16px; text-overflow: ellipsis; padding: 8px 4px 8px 12px; }
+          .search-desktop-btn { padding: 8px 10px; }
         }
         @media (max-width: 640px) {
           .hamburger-btn { display: block !important; }

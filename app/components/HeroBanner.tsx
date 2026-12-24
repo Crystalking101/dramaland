@@ -279,16 +279,21 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
         .hero-arrow-left { left: 8px; }
         .hero-arrow-right { right: 8px; }
         @media (max-width: 640px) {
-          .hero-inner { height: 530px; margin-bottom: -70px; }
+          .hero-inner { height: 80vh; height: 80svh; min-height: 520px; max-height: 760px; margin-bottom: -70px; }
           .hero-fade-bottom { height: 280px; }
-          .hero-title { margin-bottom: 24px; }
+          .hero-title { margin-bottom: 0; padding-right: 126px; }
+          .hero-chips { display: none; }
+          .hero-desc { display: none !important; }
+          .hero-actions { position: absolute; right: 0; bottom: 0; gap: 10px; }
           .hero-title-logo { max-height: 84px; }
           .hero-fade-left { width: 100%; background: linear-gradient(to right, rgba(23,20,28,0.6) 0%, rgba(23,20,28,0) 100%); }
-          .hero-content { bottom: 100px; left: 28px; right: 28px; max-width: none; }
+          .hero-content { bottom: 100px; left: 28px; right: 28px; max-width: none; display: flex; align-items: center; min-height: 52px; }
           .hero-chip:nth-child(n+4) { display: none; }
           .hero-play, .hero-save { width: 52px; height: 52px; }
+          .hero-actions .hero-save { order: 1; }
+          .hero-actions .hero-play { order: 2; }
           .hero-play-icon { width: 32px; height: 32px; }
-          .hero-dots { bottom: 84px; right: 28px; }
+          .hero-dots { bottom: 74px; left: 28px; right: auto; }
           .hero-arrow { display: none; }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -334,7 +339,7 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
             </div>
           )}
 
-          <div style={{fontSize: '13px', color: 'rgba(255,255,255,0.88)', lineHeight: 1.6, marginBottom: '16px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 2px 6px rgba(0,0,0,0.8)'}}>
+          <div className="hero-desc" style={{fontSize: '13px', color: 'rgba(255,255,255,0.88)', lineHeight: 1.6, marginBottom: '16px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 2px 6px rgba(0,0,0,0.8)'}}>
             {textShow.description}
           </div>
 
