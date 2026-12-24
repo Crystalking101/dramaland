@@ -10,6 +10,7 @@ export default function Nav() {
   const [user, setUser] = useState<any>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [scrolled, setScrolled] = useState(false)
+  const [isPhone, setIsPhone] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pathname = usePathname()
@@ -26,6 +27,15 @@ export default function Nav() {
     })
 
     return () => listener.subscription.unsubscribe()
+  }, [])
+
+  // Know when we're on a phone (used for a shorter search placeholder)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)')
+    const update = () => setIsPhone(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
   }, [])
 
   // Turn the nav solid once the page is scrolled a little
@@ -125,7 +135,7 @@ export default function Nav() {
           <div className="search-desktop">
             <input
               type="text"
-              placeholder="Search titles, actors, genres..."
+              placeholder={isPhone ? 'Search' : 'Search titles, actors, genres...'}
               value={searchQuery}
               onChange={e => handleSearchChange(e.target.value)}
               onKeyDown={handleSearch}
@@ -348,12 +358,12 @@ export default function Nav() {
         .search-mobile { display: none !important; }
         @media (max-width: 640px) {
           .site-nav { padding: 10px 20px !important; }
-          .site-nav .logo { font-size: 22px; font-weight: 700; margin-right: 0; }
-          .nav-right { flex: 1; min-width: 0; margin-left: 12px; gap: 10px; }
+          .site-nav .logo { font-size: 20px; font-weight: 700; margin-right: 0; }
+          .nav-right { flex: 1; min-width: 0; margin-left: 16px; gap: 10px; }
           .search-desktop { flex: 1; width: auto; min-width: 0; border-radius: 10px; }
           .search-desktop:focus-within { width: auto; }
-          .search-desktop-input { font-size: 16px; text-overflow: ellipsis; padding: 8px 4px 8px 12px; }
-          .search-desktop-btn { padding: 8px 10px; }
+          .search-desktop-input { font-size: 16px; text-overflow: ellipsis; padding: 5px 4px 5px 12px; }
+          .search-desktop-btn { padding: 5px 10px; }
         }
         @media (max-width: 640px) {
           .hamburger-btn { display: block !important; }
