@@ -19,7 +19,7 @@ async function getShows() {
 
 export default async function Recent() {
   const shows = await getShows()
-  const recent = shows.slice().reverse()
+  const recent = shows // already sorted newest first
 
   return (
     <>

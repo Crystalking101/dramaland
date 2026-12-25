@@ -18,7 +18,23 @@ async function getShows() {
 }
 
 export default async function Trending() {
-  const shows = await getShows()
+  const allShows = await getShows()
+
+  // Order: Hot Picks, then Fan Favorites, then the rotating trending picks, then everything else (newest first)
+  const seen = new Set<string>()
+  const shows: any[] = []
+  const add = (list: any[]) => {
+    list.forEach((s: any) => {
+      if (!seen.has(s.id)) {
+        seen.add(s.id)
+        shows.push(s)
+      }
+    })
+  }
+  add(allShows.filter((s: any) => s.is_hot_pick))
+  add(allShows.filter((s: any) => s.is_fan_favorite))
+  add(allShows.slice(10, 30))
+  add(allShows)
 
   return (
     <>
