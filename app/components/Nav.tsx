@@ -12,6 +12,8 @@ export default function Nav() {
   const [scrolled, setScrolled] = useState(false)
   const [isPhone, setIsPhone] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [navH, setNavH] = useState(64)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pathname = usePathname()
   const router = useRouter()
@@ -36,6 +38,28 @@ export default function Nav() {
     update()
     mq.addEventListener('change', update)
     return () => mq.removeEventListener('change', update)
+  }, [])
+
+  // Measure the nav's height so other pages can leave room for it
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    const measure = () => {
+      const nav = el.querySelector('nav') as HTMLElement | null
+      if (nav) setNavH(nav.offsetHeight)
+    }
+    measure()
+    let ro: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(measure)
+      const nav = el.querySelector('nav')
+      if (nav) ro.observe(nav)
+    }
+    window.addEventListener('resize', measure)
+    return () => {
+      window.removeEventListener('resize', measure)
+      if (ro) ro.disconnect()
+    }
   }, [])
 
   // Turn the nav solid once the page is scrolled a little
@@ -95,7 +119,7 @@ export default function Nav() {
 
   return (
     <>
-      <div style={{position: isHome ? 'fixed' : 'sticky', top: 0, left: 0, right: 0, zIndex: 100}}>
+      <div ref={wrapRef} style={{position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100}}>
       <nav className="site-nav" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 28px', border: 'none', background: 'transparent', backdropFilter: 'none', WebkitBackdropFilter: 'none', position: 'relative'}}>
         {/* Soft shade at the top so white text stays readable */}
         <div aria-hidden="true" style={{position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(to bottom, rgba(23,20,28,0.65) 0%, rgba(23,20,28,0) 100%)', opacity: solid ? 0 : 1, transition: 'opacity 300ms ease'}} />
@@ -346,6 +370,9 @@ export default function Nav() {
         </div>
       )}
       </div>
+
+      {/* On every page except the homepage, leave room for the fixed nav */}
+      {!isHome && <div aria-hidden="true" style={{height: navH}} />}
 
       <style>{`
         .search-desktop { display: flex; align-items: center; width: 260px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: width 0.25s ease, background 0.2s ease, border-color 0.2s ease; }
