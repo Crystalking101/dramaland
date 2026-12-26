@@ -203,6 +203,23 @@ function FanFavoriteActorsRow({ actors }: { actors: any[] }) {
   )
 }
 
+// Shuffles a list the same way for everyone during a given seed (we use the week number)
+function seededShuffle<T>(list: T[], seed: number): T[] {
+  const arr = list.slice()
+  let t = seed + 0x6d2b79f5
+  const rand = () => {
+    t += 0x6d2b79f5
+    let r = Math.imul(t ^ (t >>> 15), 1 | t)
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r)
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
+  }
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[arr[i], arr[j]] = [arr[j], arr[i]]
+  }
+  return arr
+}
+
 export default async function Home() {
   const shows = await getShows()
   const trendingActors = await getTrendingActors()
@@ -213,7 +230,13 @@ export default async function Home() {
   // Trending — shows from the middle of the list (not newest, not oldest)
   const trending = shows.slice(10, 30)
 
-  const fanFavorites = shows.filter((s: any) => s.is_fan_favorite)
+  // Fan Favorites: hand-picked shows first, then a mix that changes every week (up to 20).
+  // The weekly mix skips shows already in Top 10 and Trending so rows don't repeat.
+  const pinnedFavs = shows.filter((s: any) => s.is_fan_favorite)
+  const skipIds = new Set([...pinnedFavs, ...hotPicks, ...trending].map((s: any) => s.id))
+  const weekNumber = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000))
+  const autoFavs = seededShuffle(shows.filter((s: any) => !skipIds.has(s.id)), weekNumber)
+  const fanFavorites = [...pinnedFavs, ...autoFavs].slice(0, Math.max(20, pinnedFavs.length))
 
   // Recently Added — always the newest shows (first 20 since sorted by created_at.desc)
   const recentlyAdded = shows.slice(0, 20)
