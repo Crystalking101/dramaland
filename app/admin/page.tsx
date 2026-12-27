@@ -416,6 +416,38 @@ export default function AdminPanel() {
     setTimeout(() => setMessage(''), 3000)
   }
 
+  async function saveYear(showId: string, value: string) {
+    const v = value.trim()
+    const year = v ? parseInt(v, 10) : null
+    if (v && (isNaN(year as number) || (year as number) < 1950 || (year as number) > 2100)) {
+      setMessage('❌ Year must be a number like 2024.')
+      setTimeout(() => setMessage(''), 4000)
+      return
+    }
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/Shows?id=eq.${showId}`,
+      {
+        method: 'PATCH',
+        headers: {
+          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          Authorization: `Bearer ${userToken}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
+        },
+        body: JSON.stringify({ release_year: year })
+      }
+    )
+    if (!res.ok) {
+      const err = await res.text()
+      setMessage(`❌ Error saving year: ${res.status} — ${err}`)
+      setTimeout(() => setMessage(''), 8000)
+      return
+    }
+    setMessage('✅ Year saved!')
+    loadShows()
+    setTimeout(() => setMessage(''), 2000)
+  }
+
   async function deleteComment(commentId: string) {
     await fetch(
       `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/Comments?id=eq.${commentId}`,
@@ -758,7 +790,19 @@ export default function AdminPanel() {
                         {show.is_fan_favorite && <span style={{fontSize: '10px', background: 'rgba(100,200,100,0.2)', color: '#80e080', padding: '2px 7px', borderRadius: '4px', fontWeight: '600'}}>⭐ FAV</span>}
                         {show.is_spicy && <span style={{fontSize: '10px', background: 'rgba(255,80,80,0.2)', color: '#ff8080', padding: '2px 7px', borderRadius: '4px', fontWeight: '600'}}>🌶️ SPICY</span>}
                       </div>
-                      <div style={{color: 'rgba(255,255,255,0.4)', fontSize: '12px'}}>{show.genre} · {show.release_year}</div>
+                      <div style={{color: 'rgba(255,255,255,0.4)', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap'}}>
+                        <span>{show.genre} ·</span>
+                        <input
+                          key={`${show.id}-${show.release_year ?? ''}`}
+                          type="number"
+                          inputMode="numeric"
+                          defaultValue={show.release_year ?? ''}
+                          placeholder="Year"
+                          onBlur={e => { if (e.target.value !== String(show.release_year ?? '')) saveYear(show.id, e.target.value) }}
+                          onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                          style={{width: '70px', padding: '2px 6px', borderRadius: '4px', fontSize: '12px', background: 'rgba(255,255,255,0.06)', color: '#F0EEE8', border: `1px solid ${show.release_year ? 'rgba(255,255,255,0.15)' : '#FB7185'}`, outline: 'none'}}
+                        />
+                      </div>
                       {show.backdrop_url && <div style={{color: 'rgba(251,113,133,0.6)', fontSize: '11px', marginTop: '2px'}}>✓ Backdrop uploaded</div>}
                       {(show.title_logo_url || show.title_font || show.title_color) && <div style={{color: 'rgba(251,113,133,0.6)', fontSize: '11px', marginTop: '2px'}}>✓ Title style set</div>}
                     </div>
