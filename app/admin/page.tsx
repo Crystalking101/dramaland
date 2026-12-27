@@ -496,15 +496,11 @@ export default function AdminPanel() {
       name: actorName,
       photo_url: actorPhotoUrl || null,
       bio: actorBio || null,
-      fun_facts: actorFunFacts ? actorFunFacts.split(',').map(s => s.trim()).filter(Boolean) : [],
-      upcoming_work: actorUpcomingWork ? actorUpcomingWork.split(',').map(s => s.trim()).filter(Boolean) : [],
       social_links: {
         instagram: actorInstagram || undefined,
         weibo: actorWeibo || undefined,
         youtube: actorYoutube || undefined,
       },
-      featured_video_url: actorFeaturedVideoUrl || null,
-      is_trending: actorIsTrending,
     }
 
     let actorId = editingActorId
@@ -541,7 +537,7 @@ export default function AdminPanel() {
             'Content-Type': 'application/json',
             'Prefer': 'return=representation',
           },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ ...payload, fun_facts: [], upcoming_work: [], is_trending: false })
         }
       )
       if (!res.ok) {
@@ -1028,18 +1024,15 @@ export default function AdminPanel() {
             <input style={inputStyle} value={actorPhotoUrl} onChange={e => setActorPhotoUrl(e.target.value)} placeholder="https://... (portrait, uploaded via imgbb)"/>
             <label style={labelStyle}>Bio</label>
             <textarea style={{...inputStyle, height: '90px', resize: 'vertical'}} value={actorBio} onChange={e => setActorBio(e.target.value)} placeholder="Short bio"/>
-            <label style={labelStyle}>Fun Facts <span style={{color: 'rgba(255,255,255,0.35)'}}>(comma-separated)</span></label>
-            <input style={inputStyle} value={actorFunFacts} onChange={e => setActorFunFacts(e.target.value)} placeholder="Trained in classical dance, Speaks 3 languages..."/>
-            <label style={labelStyle}>Upcoming Work <span style={{color: 'rgba(255,255,255,0.35)'}}>(comma-separated)</span></label>
-            <input style={inputStyle} value={actorUpcomingWork} onChange={e => setActorUpcomingWork(e.target.value)} placeholder="New drama title (2027), Film premiere (2027)..."/>
-            <label style={labelStyle}>Instagram URL</label>
-            <input style={inputStyle} value={actorInstagram} onChange={e => setActorInstagram(e.target.value)} placeholder="https://instagram.com/..."/>
-            <label style={labelStyle}>Weibo URL</label>
-            <input style={inputStyle} value={actorWeibo} onChange={e => setActorWeibo(e.target.value)} placeholder="https://weibo.com/..."/>
-            <label style={labelStyle}>YouTube URL</label>
-            <input style={inputStyle} value={actorYoutube} onChange={e => setActorYoutube(e.target.value)} placeholder="https://youtube.com/..."/>
-            <label style={labelStyle}>Featured Video URL <span style={{color: 'rgba(255,255,255,0.35)'}}>(trailer or interview embed)</span></label>
-            <input style={inputStyle} value={actorFeaturedVideoUrl} onChange={e => setActorFeaturedVideoUrl(e.target.value)} placeholder="https://youtu.be/... or https://dai.ly/..."/>
+            <details style={{marginBottom: '20px'}} open={!!(actorInstagram || actorWeibo || actorYoutube)}>
+              <summary style={{cursor: 'pointer', color: 'rgba(255,255,255,0.5)', fontSize: '13px', marginBottom: '10px'}}>More (optional): social links</summary>
+              <label style={labelStyle}>Instagram URL</label>
+              <input style={inputStyle} value={actorInstagram} onChange={e => setActorInstagram(e.target.value)} placeholder="https://instagram.com/..."/>
+              <label style={labelStyle}>Weibo URL</label>
+              <input style={inputStyle} value={actorWeibo} onChange={e => setActorWeibo(e.target.value)} placeholder="https://weibo.com/..."/>
+              <label style={labelStyle}>YouTube URL</label>
+              <input style={inputStyle} value={actorYoutube} onChange={e => setActorYoutube(e.target.value)} placeholder="https://youtube.com/..."/>
+            </details>
 
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px'}}>
               <label style={{...labelStyle, marginBottom: 0}}>Link to Shows on Drama Land</label>
@@ -1105,16 +1098,6 @@ export default function AdminPanel() {
                   )}
                 </div>
               )}
-            </div>
-
-            <div onClick={() => setActorIsTrending(!actorIsTrending)} style={{display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px', borderRadius: '8px', border: `1px solid ${actorIsTrending ? '#FB7185' : 'rgba(255,255,255,0.15)'}`, background: actorIsTrending ? 'rgba(251,113,133,0.1)' : 'rgba(255,255,255,0.03)', cursor: 'pointer', marginBottom: '20px'}}>
-              <div style={{width: '20px', height: '20px', borderRadius: '4px', border: `2px solid ${actorIsTrending ? '#FB7185' : 'rgba(255,255,255,0.3)'}`, background: actorIsTrending ? '#FB7185' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
-                {actorIsTrending && <span style={{color: '#fff', fontSize: '13px', lineHeight: 1}}>✓</span>}
-              </div>
-              <div>
-                <div style={{color: '#F0EEE8', fontSize: '14px', fontWeight: '500'}}>Show in Fan Favorites row on homepage</div>
-                <div style={{color: 'rgba(255,255,255,0.4)', fontSize: '12px'}}>Appears in the trending actors row (max 4 shown)</div>
-              </div>
             </div>
 
             <div style={{display: 'flex', gap: '10px'}}>
