@@ -3,12 +3,14 @@ import { useState, useEffect, useRef } from 'react'
 import { createClient } from '../../lib/supabase'
 
 const ROTATE_MS = 10000 // auto-rotate every 10 seconds
-const SLIDE_MS = 600 // how long the picture glide takes
-// The text trails behind the picture: it leaves a moment after the picture starts moving,
-// then the next show's text settles in. The Play and Save buttons never move.
-const TEXT_OUT_AT = 200 // text starts leaving
-const TEXT_SWAP_AT = 580 // text swaps to the next show
-const TEXT_END = 1100 // everything is finished
+// Slide change order (matches iQIYI): the picture fades out first, the text a beat later,
+// a short dark pause, then the new text fades in, and the new picture last.
+// The Play and Save buttons, dots and arrows never move.
+const PIC_OUT_AT = 0 // old picture starts fading out
+const TEXT_OUT_AT = 120 // old text starts fading out
+const TEXT_IN_AT = 470 // next show's text fades in
+const PIC_IN_AT = 640 // next show's picture fades in
+const DONE_AT = 1120 // everything finished, unlock
 const MAX_CHIPS = 4 // genre chips shown on desktop (phones show 3)
 
 // Title fonts you can pick in the admin (keep this list the same in the admin page)
@@ -32,11 +34,11 @@ function getGenres(show: any): string[] {
 }
 
 export default function HeroBanner({ shows }: { shows: any[] }) {
-  const [current, setCurrent] = useState(0) // slide that is showing (or sliding in)
-  const [prev, setPrev] = useState<number | null>(null) // slide that is sliding out
-  const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
+  const [current, setCurrent] = useState(0) // the show we are moving to (dots and timer follow this)
+  const [picIdx, setPicIdx] = useState(0) // which show's picture is on screen
+  const [picVisible, setPicVisible] = useState(true)
   const [textIdx, setTextIdx] = useState(0) // which show the text and buttons belong to
-  const [textPhase, setTextPhase] = useState<'idle' | 'out' | 'in'>('idle')
+  const [textVisible, setTextVisible] = useState(true)
 
   // My List (Save button)
   const [userId, setUserId] = useState<string | null>(null)
@@ -147,7 +149,7 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
     }
   }
 
-  function go(next: number, direction: 'fwd' | 'back') {
+  function go(next: number, _direction: 'fwd' | 'back') {
     if (animating.current || next === current || n <= 1) return
 
     const reduced =
@@ -156,38 +158,34 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) {
       setCurrent(next)
+      setPicIdx(next)
       setTextIdx(next)
       return
     }
 
     animating.current = true
-    setDir(direction)
-    setPrev(current)
-    setCurrent(next)
+    setCurrent(next) // the dots move right away
 
-    // 1) The picture starts gliding right away.
-    // 2) A moment later the title, chips and description slide away (buttons stay put).
-    timers.current.push(setTimeout(() => setTextPhase('out'), TEXT_OUT_AT))
-    // 3) Swap to the next show's text and slide it in
-    timers.current.push(
-      setTimeout(() => {
-        setTextIdx(next)
-        setTextPhase('in')
-      }, TEXT_SWAP_AT)
-    )
-    // The picture is done: drop the old slide
-    timers.current.push(
-      setTimeout(() => {
-        setPrev(null)
-      }, SLIDE_MS + 50)
-    )
-    // Everything is finished: unlock
-    timers.current.push(
-      setTimeout(() => {
-        setTextPhase('idle')
-        animating.current = false
-      }, TEXT_END)
-    )
+    const at = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms))
+
+    // 1) the picture (and the actors in it) fades out
+    at(PIC_OUT_AT, () => setPicVisible(false))
+    // 2) a beat later the title, chips and description fade out
+    at(TEXT_OUT_AT, () => setTextVisible(false))
+    // 3) after a short dark pause the next show's text fades in
+    at(TEXT_IN_AT, () => {
+      setTextIdx(next)
+      setTextVisible(true)
+    })
+    // 4) the next show's picture fades in last
+    at(PIC_IN_AT, () => {
+      setPicIdx(next)
+      setPicVisible(true)
+    })
+    // 5) done
+    at(DONE_AT, () => {
+      animating.current = false
+    })
   }
 
   function goNext() {
@@ -211,8 +209,6 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
   if (!shows || shows.length === 0 || !textShow) return null
 
   const genres = getGenres(textShow)
-  // animation class for the text (title, chips, description) while the slide changes
-  const tcls = textPhase === 'out' ? `t-out-${dir}` : textPhase === 'in' ? `t-in-${dir}` : ''
 
   // Title: logo image first, then styled text, then the plain default
   const titleLogo: string | null = textShow.title_logo_url ? String(textShow.title_logo_url).trim() || null : null
@@ -260,31 +256,14 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Cormorant+Garamond:wght@700&family=Great+Vibes&family=Bebas+Neue&display=swap');
         .hero-inner { position: relative; width: 100%; height: 680px; margin-bottom: -100px; overflow: hidden; background: #17141C; }
         .section { position: relative; z-index: 1; }
-        .hero-slide { position: absolute; inset: 0; }
-        .hero-slide.in-fwd { animation: heroInFwd ${SLIDE_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
-        .hero-slide.out-fwd { animation: heroOutFwd ${SLIDE_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
-        .hero-slide.in-back { animation: heroInBack ${SLIDE_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
-        .hero-slide.out-back { animation: heroOutBack ${SLIDE_MS}ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
-        @keyframes heroInFwd { from { transform: translateX(100%); } to { transform: translateX(0); } }
-        @keyframes heroOutFwd { from { transform: translateX(0); } to { transform: translateX(-100%); } }
-        @keyframes heroInBack { from { transform: translateX(-100%); } to { transform: translateX(0); } }
-        @keyframes heroOutBack { from { transform: translateX(0); } to { transform: translateX(100%); } }
+        .hero-pic { position: absolute; inset: 0; transition: opacity 450ms ease; }
+        .hero-pic.off { opacity: 0; transition-duration: 320ms; }
+        .hero-fx { transition: opacity 340ms ease; }
+        .hero-fx.off { opacity: 0; transition-duration: 260ms; }
         .hero-fade-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 340px; background: linear-gradient(to top, #17141C 0%, rgba(23,20,28,0.98) 8%, rgba(23,20,28,0.92) 18%, rgba(23,20,28,0.8) 30%, rgba(23,20,28,0.62) 44%, rgba(23,20,28,0.42) 58%, rgba(23,20,28,0.24) 72%, rgba(23,20,28,0.1) 86%, rgba(23,20,28,0) 100%); pointer-events: none; }
         .hero-fade-top { position: absolute; left: 0; right: 0; top: 0; height: 90px; background: linear-gradient(to bottom, rgba(23,20,28,0.35) 0%, rgba(23,20,28,0) 100%); pointer-events: none; }
         .hero-fade-left { position: absolute; left: 0; top: 0; bottom: 0; width: 55%; background: linear-gradient(to right, rgba(23,20,28,0.85) 0%, rgba(23,20,28,0.4) 50%, rgba(23,20,28,0) 100%); pointer-events: none; }
         .hero-content { position: absolute; bottom: 130px; left: 72px; max-width: 440px; }
-        .t-out-fwd { animation: txtOutFwd 260ms ease-in both; }
-        .t-out-back { animation: txtOutBack 260ms ease-in both; }
-        .t-in-fwd { animation: txtInFwd 380ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
-        .t-in-back { animation: txtInBack 380ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
-        .hero-chips.t-out-fwd, .hero-chips.t-out-back { animation-delay: 50ms; }
-        .hero-desc.t-out-fwd, .hero-desc.t-out-back { animation-delay: 100ms; }
-        .hero-chips.t-in-fwd, .hero-chips.t-in-back { animation-delay: 60ms; }
-        .hero-desc.t-in-fwd, .hero-desc.t-in-back { animation-delay: 120ms; }
-        @keyframes txtOutFwd { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(-48px); } }
-        @keyframes txtOutBack { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(48px); } }
-        @keyframes txtInFwd { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: translateX(0); } }
-        @keyframes txtInBack { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: translateX(0); } }
         @media (min-width: 641px) {
           div.section { padding-left: 72px; padding-right: 72px; }
         }
@@ -324,22 +303,16 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
           .hero-arrow { display: none; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .hero-slide.in-fwd, .hero-slide.out-fwd, .hero-slide.in-back, .hero-slide.out-back { animation-duration: 0.01ms; }
-          .t-out-fwd, .t-out-back, .t-in-fwd, .t-in-back { animation-duration: 0.01ms; animation-delay: 0ms !important; }
+          .hero-pic, .hero-fx { transition: none; }
           .hero-play, .hero-save { transition: none; }
         }
       `}</style>
 
       <div className="hero-inner" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
 
-        {/* Backdrop images: the old one glides out while the new one glides in */}
-        {prev !== null && (
-          <div key={`prev-${prev}`} className={`hero-slide out-${dir}`}>
-            {slideImage(prev)}
-          </div>
-        )}
-        <div key={`cur-${current}`} className={`hero-slide${prev !== null ? ` in-${dir}` : ''}`}>
-          {slideImage(current)}
+        {/* Backdrop picture (fades out and in) */}
+        <div className={`hero-pic${picVisible ? '' : ' off'}`}>
+          {slideImage(picIdx)}
         </div>
 
         {/* Fades into the page */}
@@ -349,7 +322,7 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
 
         {/* Content */}
         <div className="hero-content">
-          <div className={`hero-title ${tcls}`} style={titleLogo ? undefined : titleStyle}>
+          <div className={`hero-title hero-fx${textVisible ? '' : ' off'}`} style={titleLogo ? undefined : titleStyle}>
             {titleLogo ? (
               <img className="hero-title-logo" src={titleLogo} alt={textShow.title} referrerPolicy="no-referrer" />
             ) : (
@@ -359,14 +332,14 @@ export default function HeroBanner({ shows }: { shows: any[] }) {
 
           {/* Genre chips */}
           {genres.length > 0 && (
-            <div className={`hero-chips ${tcls}`}>
+            <div className={`hero-chips hero-fx${textVisible ? '' : ' off'}`}>
               {genres.map((g: string, i: number) => (
                 <span key={`${g}-${i}`} className="hero-chip">{g}</span>
               ))}
             </div>
           )}
 
-          <div className={`hero-desc ${tcls}`} style={{fontSize: '13px', color: 'rgba(255,255,255,0.88)', lineHeight: 1.6, marginBottom: '16px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 2px 6px rgba(0,0,0,0.8)'}}>
+          <div className={`hero-desc hero-fx${textVisible ? '' : ' off'}`} style={{fontSize: '13px', color: 'rgba(255,255,255,0.88)', lineHeight: 1.6, marginBottom: '16px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 2px 6px rgba(0,0,0,0.8)'}}>
             {textShow.description}
           </div>
 
