@@ -21,7 +21,7 @@ async function getShows() {
 
 async function getTrendingActors() {
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/Actors?is_trending=eq.true&select=*&order=sort_order.asc&limit=4`,
+    `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/Actors?is_trending=eq.true&select=*&order=sort_order.asc&limit=12`,
     {
       headers: {
         apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
