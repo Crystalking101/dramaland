@@ -83,8 +83,7 @@ export default async function ActorPage({ params }: { params: Promise<{ id: stri
         .actor-top { display: flex; gap: 32px; align-items: flex-start; padding: 28px 28px 8px; }
         .actor-photo { width: 220px; height: 330px; border-radius: 18px; overflow: hidden; flex-shrink: 0; background: rgba(255,255,255,0.08); }
         .actor-info { flex: 1; min-width: 0; padding-top: 6px; }
-        .actor-name { font-family: 'Playfair Display', Georgia, serif; font-size: 40px; font-weight: 700; color: #fff; line-height: 1.15; margin: 0 0 6px; }
-        .actor-count { color: #FB7185; font-size: 13px; font-weight: 600; margin-bottom: 16px; }
+        .actor-name { font-family: 'Playfair Display', Georgia, serif; font-size: 40px; font-weight: 700; color: #fff; line-height: 1.15; margin: 0 0 16px; }
         .actor-bio { color: rgba(240,238,232,0.78); font-size: 15px; line-height: 1.7; max-width: 640px; white-space: pre-line; }
         .actor-social { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
         .actor-social a { color: #F0EEE8; text-decoration: none; font-size: 13px; padding: 7px 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); }
@@ -121,9 +120,6 @@ export default async function ActorPage({ params }: { params: Promise<{ id: stri
 
         <div className="actor-info">
           <h1 className="actor-name">{actor.name}</h1>
-          <div className="actor-count">
-            {shows.length} {shows.length === 1 ? 'drama' : 'dramas'} on Drama Land
-          </div>
           {actor.bio && <div className="actor-bio">{actor.bio}</div>}
           {social.length > 0 && (
             <div className="actor-social">
