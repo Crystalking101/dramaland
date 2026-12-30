@@ -3,6 +3,17 @@ import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Nav from '../components/Nav'
 import Footer from '../components/Footer'
+import ShowCard from '../components/ShowCard'
+
+// Lowercase, remove accents, and drop spaces/dashes/dots so
+// "Li Zhuo yang", "LI ZHUOYANG" and "li-zhuoyang" all become "lizhuoyang"
+function clean(text: string | null | undefined) {
+  return (text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}]/gu, '')
+}
 
 function SearchContent() {
   const searchParams = useSearchParams()
@@ -40,12 +51,26 @@ function SearchContent() {
       return
     }
     const q = query.toLowerCase()
-    const filtered = allShows.filter((show: any) =>
-      show.title?.toLowerCase().includes(q) ||
-      show.genre?.toLowerCase().includes(q) ||
-      show.description?.toLowerCase().includes(q) ||
-      show.cast?.toLowerCase().includes(q)
-    )
+    const qClean = clean(query)
+    const filtered = allShows.filter((show: any) => {
+      // Old matching still works (genre and description keep their spaces)
+      if (
+        show.title?.toLowerCase().includes(q) ||
+        show.genre?.toLowerCase().includes(q) ||
+        show.description?.toLowerCase().includes(q) ||
+        show.cast?.toLowerCase().includes(q)
+      ) return true
+
+      if (!qClean) return false
+
+      // New matching: ignore spaces, dashes, accents in titles and cast
+      if (clean(show.title).includes(qClean)) return true
+      if (clean(show.short_title).includes(qClean)) return true
+
+      // Check each actor name on its own so a search can't match across two names
+      const names = (show.cast || '').split(/[,&/;、]|\band\b/i)
+      return names.some((name: string) => clean(name).includes(qClean))
+    })
     setResults(filtered)
   }, [query, allShows])
 
@@ -75,7 +100,21 @@ function SearchContent() {
       ) : (
         <div className="search-grid">
           {results.map((show: any) => (
-            <a href={`/show/${show.id}`} key={show.id} className="card" style={{textDecoration:'none'}}>
+            <ShowCard
+              key={show.id}
+              show={{
+                id: show.id,
+                title: show.title,
+                short_title: show.short_title ?? null,
+                description: show.description ?? null,
+                genre: show.genre ?? null,
+                thumbnail_url: show.thumbnail_url ?? null,
+                hover_image_url: show.hover_image_url ?? null,
+              }}
+              href={`/show/${show.id}`}
+              className="card"
+              style={{textDecoration:'none'}}
+            >
               <div className="card-poster">
                 {show.thumbnail_url ? (
                   <img
@@ -89,7 +128,7 @@ function SearchContent() {
                 )}
               </div>
               <div className="card-title">{show.short_title || show.title}</div>
-            </a>
+            </ShowCard>
           ))}
         </div>
       )}

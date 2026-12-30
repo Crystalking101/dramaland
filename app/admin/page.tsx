@@ -6,6 +6,17 @@ import Footer from '../components/Footer'
 
 const ADMIN_EMAIL = 'crystalking101@gmail.com'
 
+// Title fonts you can pick in the admin (keep this list the same in HeroBanner.tsx)
+const TITLE_FONTS: { name: string; family: string; size: number }[] = [
+  { name: 'Playfair Display', family: "'Playfair Display', serif", size: 28 },
+  { name: 'Cinzel', family: "'Cinzel', serif", size: 26 },
+  { name: 'Cormorant Garamond', family: "'Cormorant Garamond', serif", size: 34 },
+  { name: 'Great Vibes', family: "'Great Vibes', cursive", size: 42 },
+  { name: 'Bebas Neue', family: "'Bebas Neue', sans-serif", size: 38 },
+]
+const TITLE_FONTS_IMPORT = "@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Cormorant+Garamond:wght@700&family=Great+Vibes&family=Bebas+Neue&display=swap');"
+const isHex = (c: any) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)
+
 export default function AdminPanel() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [userToken, setUserToken] = useState<string | null>(null)
@@ -59,6 +70,10 @@ export default function AdminPanel() {
   const [editBackdropUrl, setEditBackdropUrl] = useState('')
   const [expandedRelatedId, setExpandedRelatedId] = useState<string | null>(null)
   const [relatedSearch, setRelatedSearch] = useState('')
+  const [expandedTitleId, setExpandedTitleId] = useState<string | null>(null)
+  const [editTitleLogoUrl, setEditTitleLogoUrl] = useState('')
+  const [editTitleFont, setEditTitleFont] = useState('')
+  const [editTitleColor, setEditTitleColor] = useState('')
 
   useEffect(() => {
     async function getSession() {
@@ -365,6 +380,74 @@ export default function AdminPanel() {
     setTimeout(() => setMessage(''), 3000)
   }
 
+  async function saveTitleStyle(showId: string) {
+    const color = editTitleColor.trim()
+    if (color && !isHex(color)) {
+      setMessage('❌ Title color must look like #FFFFFF (a # and 6 letters or numbers).')
+      setTimeout(() => setMessage(''), 6000)
+      return
+    }
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/Shows?id=eq.${showId}`,
+      {
+        method: 'PATCH',
+        headers: {
+          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          Authorization: `Bearer ${userToken}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
+        },
+        body: JSON.stringify({
+          title_logo_url: editTitleLogoUrl.trim() || null,
+          title_font: editTitleFont || null,
+          title_color: color || null,
+        })
+      }
+    )
+    if (!res.ok) {
+      const err = await res.text()
+      setMessage(`❌ Error saving title style: ${res.status} — ${err}`)
+      setTimeout(() => setMessage(''), 8000)
+      return
+    }
+    setExpandedTitleId(null)
+    setMessage('✅ Title style saved!')
+    loadShows()
+    setTimeout(() => setMessage(''), 3000)
+  }
+
+  async function saveYear(showId: string, value: string) {
+    const v = value.trim()
+    const year = v ? parseInt(v, 10) : null
+    if (v && (isNaN(year as number) || (year as number) < 1950 || (year as number) > 2100)) {
+      setMessage('❌ Year must be a number like 2024.')
+      setTimeout(() => setMessage(''), 4000)
+      return
+    }
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/Shows?id=eq.${showId}`,
+      {
+        method: 'PATCH',
+        headers: {
+          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          Authorization: `Bearer ${userToken}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
+        },
+        body: JSON.stringify({ release_year: year })
+      }
+    )
+    if (!res.ok) {
+      const err = await res.text()
+      setMessage(`❌ Error saving year: ${res.status} — ${err}`)
+      setTimeout(() => setMessage(''), 8000)
+      return
+    }
+    setMessage('✅ Year saved!')
+    loadShows()
+    setTimeout(() => setMessage(''), 2000)
+  }
+
   async function deleteComment(commentId: string) {
     await fetch(
       `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/Comments?id=eq.${commentId}`,
@@ -413,15 +496,11 @@ export default function AdminPanel() {
       name: actorName,
       photo_url: actorPhotoUrl || null,
       bio: actorBio || null,
-      fun_facts: actorFunFacts ? actorFunFacts.split(',').map(s => s.trim()).filter(Boolean) : [],
-      upcoming_work: actorUpcomingWork ? actorUpcomingWork.split(',').map(s => s.trim()).filter(Boolean) : [],
       social_links: {
         instagram: actorInstagram || undefined,
         weibo: actorWeibo || undefined,
         youtube: actorYoutube || undefined,
       },
-      featured_video_url: actorFeaturedVideoUrl || null,
-      is_trending: actorIsTrending,
     }
 
     let actorId = editingActorId
@@ -458,7 +537,7 @@ export default function AdminPanel() {
             'Content-Type': 'application/json',
             'Prefer': 'return=representation',
           },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ ...payload, fun_facts: [], upcoming_work: [], is_trending: false })
         }
       )
       if (!res.ok) {
@@ -707,12 +786,26 @@ export default function AdminPanel() {
                         {show.is_fan_favorite && <span style={{fontSize: '10px', background: 'rgba(100,200,100,0.2)', color: '#80e080', padding: '2px 7px', borderRadius: '4px', fontWeight: '600'}}>⭐ FAV</span>}
                         {show.is_spicy && <span style={{fontSize: '10px', background: 'rgba(255,80,80,0.2)', color: '#ff8080', padding: '2px 7px', borderRadius: '4px', fontWeight: '600'}}>🌶️ SPICY</span>}
                       </div>
-                      <div style={{color: 'rgba(255,255,255,0.4)', fontSize: '12px'}}>{show.genre} · {show.release_year}</div>
+                      <div style={{color: 'rgba(255,255,255,0.4)', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap'}}>
+                        <span>{show.genre} ·</span>
+                        <input
+                          key={`${show.id}-${show.release_year ?? ''}`}
+                          type="number"
+                          inputMode="numeric"
+                          defaultValue={show.release_year ?? ''}
+                          placeholder="Year"
+                          onBlur={e => { if (e.target.value !== String(show.release_year ?? '')) saveYear(show.id, e.target.value) }}
+                          onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                          style={{width: '70px', padding: '2px 6px', borderRadius: '4px', fontSize: '12px', background: 'rgba(255,255,255,0.06)', color: '#F0EEE8', border: `1px solid ${show.release_year ? 'rgba(255,255,255,0.15)' : '#FB7185'}`, outline: 'none'}}
+                        />
+                      </div>
                       {show.backdrop_url && <div style={{color: 'rgba(251,113,133,0.6)', fontSize: '11px', marginTop: '2px'}}>✓ Backdrop uploaded</div>}
+                      {(show.title_logo_url || show.title_font || show.title_color) && <div style={{color: 'rgba(251,113,133,0.6)', fontSize: '11px', marginTop: '2px'}}>✓ Title style set</div>}
                     </div>
                   </div>
                   <div style={{display: 'flex', gap: '6px', flexWrap: 'wrap', flexShrink: 0}}>
                     <button onClick={() => { setExpandedShowId(expandedShowId === show.id ? null : show.id); setEditBackdropUrl(show.backdrop_url || '') }} style={{background: show.backdrop_url ? 'rgba(251,113,133,0.2)' : 'rgba(255,255,255,0.08)', border: `1px solid ${show.backdrop_url ? '#FB7185' : 'rgba(255,255,255,0.2)'}`, color: show.backdrop_url ? '#FB7185' : 'rgba(255,255,255,0.5)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px'}}>🖼 Backdrop</button>
+                    <button onClick={() => { setExpandedTitleId(expandedTitleId === show.id ? null : show.id); setEditTitleLogoUrl(show.title_logo_url || ''); setEditTitleFont(show.title_font || ''); setEditTitleColor(show.title_color || '') }} style={{background: (show.title_logo_url || show.title_font || show.title_color) ? 'rgba(251,113,133,0.2)' : 'rgba(255,255,255,0.08)', border: `1px solid ${(show.title_logo_url || show.title_font || show.title_color) ? '#FB7185' : 'rgba(255,255,255,0.2)'}`, color: (show.title_logo_url || show.title_font || show.title_color) ? '#FB7185' : 'rgba(255,255,255,0.5)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px'}}>✍ Title</button>
                     <button onClick={() => { setExpandedRelatedId(expandedRelatedId === show.id ? null : show.id); setRelatedSearch('') }} style={{background: getRelatedShowIds(show.id).length > 0 ? 'rgba(251,113,133,0.2)' : 'rgba(255,255,255,0.08)', border: `1px solid ${getRelatedShowIds(show.id).length > 0 ? '#FB7185' : 'rgba(255,255,255,0.2)'}`, color: getRelatedShowIds(show.id).length > 0 ? '#FB7185' : 'rgba(255,255,255,0.5)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px'}}>🔗 Related{getRelatedShowIds(show.id).length > 0 ? ` (${getRelatedShowIds(show.id).length})` : ''}</button>
                     {toggleBtn(show.is_featured, show.is_featured ? '★ Featured' : '☆ Feature', () => toggleField(show, 'is_featured', show.is_featured))}
                     {toggleBtn(show.is_hot_pick, show.is_hot_pick ? '🔥 Hot' : '🔥 Hot Pick', () => toggleField(show, 'is_hot_pick', show.is_hot_pick))}
@@ -728,6 +821,46 @@ export default function AdminPanel() {
                       <input style={{...inputStyle, marginBottom: 0, flex: 1}} value={editBackdropUrl} onChange={e => setEditBackdropUrl(e.target.value)} placeholder="https://... (wide/landscape image, 1280×720 recommended)"/>
                       <button onClick={() => saveBackdrop(show.id)} style={{padding: '10px 18px', borderRadius: '8px', background: '#FB7185', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: '600', flexShrink: 0}}>Save</button>
                     </div>
+                  </div>
+                )}
+                {expandedTitleId === show.id && (
+                  <div style={{padding: '12px 16px', borderTop: '1px solid rgba(251,113,133,0.2)', background: 'rgba(251,113,133,0.05)'}}>
+                    <style>{`${TITLE_FONTS_IMPORT}`}</style>
+                    <div style={{fontSize: '12px', color: '#FB7185', marginBottom: '10px', fontWeight: '600'}}>✍ Title style for the hero banner. Use a logo image, OR pick a font and color. If you leave everything empty, the plain title is used.</div>
+
+                    <label style={labelStyle}>Title logo URL <span style={{color: 'rgba(255,255,255,0.35)'}}>(transparent PNG, wins over font and color)</span></label>
+                    <input style={inputStyle} value={editTitleLogoUrl} onChange={e => setEditTitleLogoUrl(e.target.value)} placeholder="https://... (transparent PNG, made in Canva or Figma, uploaded to imgbb)"/>
+
+                    <div style={{display: 'flex', gap: '12px', flexWrap: 'wrap' as const, alignItems: 'flex-end'}}>
+                      <div style={{flex: 1, minWidth: '180px'}}>
+                        <label style={labelStyle}>Font</label>
+                        <select style={{...inputStyle, cursor: 'pointer'}} value={editTitleFont} onChange={e => setEditTitleFont(e.target.value)}>
+                          <option value="">Default (Playfair Display)</option>
+                          {TITLE_FONTS.map(f => <option key={f.name} value={f.name}>{f.name}</option>)}
+                        </select>
+                      </div>
+                      <div style={{flex: 1, minWidth: '180px'}}>
+                        <label style={labelStyle}>Color</label>
+                        <div style={{display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '12px'}}>
+                          <input type="color" value={isHex(editTitleColor) ? editTitleColor : '#ffffff'} onChange={e => setEditTitleColor(e.target.value)} style={{width: '44px', height: '40px', padding: 0, border: '1px solid rgba(255,255,255,0.15)', borderRadius: '8px', background: 'none', cursor: 'pointer', flexShrink: 0}}/>
+                          <input style={{...inputStyle, marginBottom: 0}} value={editTitleColor} onChange={e => setEditTitleColor(e.target.value)} placeholder="#FFFFFF (empty = white)"/>
+                          {editTitleColor && <button onClick={() => setEditTitleColor('')} style={{background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontSize: '12px', flexShrink: 0}}>Clear</button>}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{fontSize: '11px', color: 'rgba(255,255,255,0.4)', marginBottom: '6px'}}>Preview</div>
+                    <div style={{background: '#17141C', borderRadius: '8px', padding: '18px 20px', marginBottom: '12px', minHeight: '70px', display: 'flex', alignItems: 'center'}}>
+                      {editTitleLogoUrl.trim() ? (
+                        <img src={editTitleLogoUrl.trim()} alt={show.title} referrerPolicy="no-referrer" style={{maxHeight: '90px', maxWidth: '100%', width: 'auto'}}/>
+                      ) : (
+                        <div style={{fontFamily: (TITLE_FONTS.find(f => f.name === editTitleFont) || TITLE_FONTS[0]).family, fontSize: `${(TITLE_FONTS.find(f => f.name === editTitleFont) || TITLE_FONTS[0]).size}px`, fontWeight: 700, color: isHex(editTitleColor.trim()) ? editTitleColor.trim() : '#fff', lineHeight: 1.15}}>
+                          {show.title}
+                        </div>
+                      )}
+                    </div>
+
+                    <button onClick={() => saveTitleStyle(show.id)} style={{padding: '10px 18px', borderRadius: '8px', background: '#FB7185', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: '600'}}>Save title style</button>
                   </div>
                 )}
                 {expandedRelatedId === show.id && (
@@ -891,18 +1024,15 @@ export default function AdminPanel() {
             <input style={inputStyle} value={actorPhotoUrl} onChange={e => setActorPhotoUrl(e.target.value)} placeholder="https://... (portrait, uploaded via imgbb)"/>
             <label style={labelStyle}>Bio</label>
             <textarea style={{...inputStyle, height: '90px', resize: 'vertical'}} value={actorBio} onChange={e => setActorBio(e.target.value)} placeholder="Short bio"/>
-            <label style={labelStyle}>Fun Facts <span style={{color: 'rgba(255,255,255,0.35)'}}>(comma-separated)</span></label>
-            <input style={inputStyle} value={actorFunFacts} onChange={e => setActorFunFacts(e.target.value)} placeholder="Trained in classical dance, Speaks 3 languages..."/>
-            <label style={labelStyle}>Upcoming Work <span style={{color: 'rgba(255,255,255,0.35)'}}>(comma-separated)</span></label>
-            <input style={inputStyle} value={actorUpcomingWork} onChange={e => setActorUpcomingWork(e.target.value)} placeholder="New drama title (2027), Film premiere (2027)..."/>
-            <label style={labelStyle}>Instagram URL</label>
-            <input style={inputStyle} value={actorInstagram} onChange={e => setActorInstagram(e.target.value)} placeholder="https://instagram.com/..."/>
-            <label style={labelStyle}>Weibo URL</label>
-            <input style={inputStyle} value={actorWeibo} onChange={e => setActorWeibo(e.target.value)} placeholder="https://weibo.com/..."/>
-            <label style={labelStyle}>YouTube URL</label>
-            <input style={inputStyle} value={actorYoutube} onChange={e => setActorYoutube(e.target.value)} placeholder="https://youtube.com/..."/>
-            <label style={labelStyle}>Featured Video URL <span style={{color: 'rgba(255,255,255,0.35)'}}>(trailer or interview embed)</span></label>
-            <input style={inputStyle} value={actorFeaturedVideoUrl} onChange={e => setActorFeaturedVideoUrl(e.target.value)} placeholder="https://youtu.be/... or https://dai.ly/..."/>
+            <details style={{marginBottom: '20px'}} open={!!(actorInstagram || actorWeibo || actorYoutube)}>
+              <summary style={{cursor: 'pointer', color: 'rgba(255,255,255,0.5)', fontSize: '13px', marginBottom: '10px'}}>More (optional): social links</summary>
+              <label style={labelStyle}>Instagram URL</label>
+              <input style={inputStyle} value={actorInstagram} onChange={e => setActorInstagram(e.target.value)} placeholder="https://instagram.com/..."/>
+              <label style={labelStyle}>Weibo URL</label>
+              <input style={inputStyle} value={actorWeibo} onChange={e => setActorWeibo(e.target.value)} placeholder="https://weibo.com/..."/>
+              <label style={labelStyle}>YouTube URL</label>
+              <input style={inputStyle} value={actorYoutube} onChange={e => setActorYoutube(e.target.value)} placeholder="https://youtube.com/..."/>
+            </details>
 
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px'}}>
               <label style={{...labelStyle, marginBottom: 0}}>Link to Shows on Drama Land</label>
@@ -968,16 +1098,6 @@ export default function AdminPanel() {
                   )}
                 </div>
               )}
-            </div>
-
-            <div onClick={() => setActorIsTrending(!actorIsTrending)} style={{display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px', borderRadius: '8px', border: `1px solid ${actorIsTrending ? '#FB7185' : 'rgba(255,255,255,0.15)'}`, background: actorIsTrending ? 'rgba(251,113,133,0.1)' : 'rgba(255,255,255,0.03)', cursor: 'pointer', marginBottom: '20px'}}>
-              <div style={{width: '20px', height: '20px', borderRadius: '4px', border: `2px solid ${actorIsTrending ? '#FB7185' : 'rgba(255,255,255,0.3)'}`, background: actorIsTrending ? '#FB7185' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
-                {actorIsTrending && <span style={{color: '#fff', fontSize: '13px', lineHeight: 1}}>✓</span>}
-              </div>
-              <div>
-                <div style={{color: '#F0EEE8', fontSize: '14px', fontWeight: '500'}}>Show in Fan Favorites row on homepage</div>
-                <div style={{color: 'rgba(255,255,255,0.4)', fontSize: '12px'}}>Appears in the trending actors row (max 4 shown)</div>
-              </div>
             </div>
 
             <div style={{display: 'flex', gap: '10px'}}>

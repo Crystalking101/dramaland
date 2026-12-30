@@ -9,7 +9,11 @@ export default function Nav() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [scrolled, setScrolled] = useState(false)
+  const [isPhone, setIsPhone] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [navH, setNavH] = useState(64)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pathname = usePathname()
   const router = useRouter()
@@ -25,6 +29,45 @@ export default function Nav() {
     })
 
     return () => listener.subscription.unsubscribe()
+  }, [])
+
+  // Know when we're on a phone (used for a shorter search placeholder)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)')
+    const update = () => setIsPhone(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+
+  // Measure the nav's height so other pages can leave room for it
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    const measure = () => {
+      const nav = el.querySelector('nav') as HTMLElement | null
+      if (nav) setNavH(nav.offsetHeight)
+    }
+    measure()
+    let ro: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(measure)
+      const nav = el.querySelector('nav')
+      if (nav) ro.observe(nav)
+    }
+    window.addEventListener('resize', measure)
+    return () => {
+      window.removeEventListener('resize', measure)
+      if (ro) ro.disconnect()
+    }
+  }, [])
+
+  // Turn the nav solid once the page is scrolled a little
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 60)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   useEffect(() => {
@@ -65,6 +108,10 @@ export default function Nav() {
     { label: 'My List', href: '/mylist' },
   ]
 
+  const isHome = pathname === '/'
+  // Solid color everywhere except the very top of the homepage
+  const solid = !isHome || scrolled || menuOpen
+
   function isActive(href: string) {
     if (href === '/') return pathname === '/'
     return pathname.startsWith(href)
@@ -72,8 +119,13 @@ export default function Nav() {
 
   return (
     <>
-      <nav style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 28px', border: 'none', background: 'rgba(14,10,13,0.95)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', position: 'relative', zIndex: 100}}>
-        <div className="nav-left">
+      <div ref={wrapRef} style={{position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100}}>
+      <nav className="site-nav" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 28px', border: 'none', background: 'transparent', backdropFilter: 'none', WebkitBackdropFilter: 'none', position: 'relative'}}>
+        {/* Soft shade at the top so white text stays readable */}
+        <div aria-hidden="true" style={{position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(to bottom, rgba(23,20,28,0.65) 0%, rgba(23,20,28,0) 100%)', opacity: solid ? 0 : 1, transition: 'opacity 300ms ease'}} />
+        {/* Solid page color, fades in on scroll */}
+        <div aria-hidden="true" style={{position: 'absolute', inset: 0, pointerEvents: 'none', background: 'rgba(23,20,28,0.97)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', opacity: solid ? 1 : 0, transition: 'opacity 300ms ease'}} />
+        <div className="nav-left" style={{position: 'relative', zIndex: 1}}>
           <a href="/" style={{textDecoration: 'none'}}><div className="logo">Drama Land</div></a>
 
           {/* Desktop links with active pink pill */}
@@ -102,9 +154,34 @@ export default function Nav() {
           </div>
         </div>
 
-        <div className="nav-right">
-          {/* Search icon */}
-          <div style={{display: 'flex', alignItems: 'center',gap: '8px', position: 'relative'}}>
+        <div className="nav-right" style={{position: 'relative', zIndex: 1}}>
+          {/* Desktop search bar */}
+          <div className="search-desktop">
+            <input
+              type="text"
+              placeholder={isPhone ? 'Search' : 'Search titles, actors, genres...'}
+              value={searchQuery}
+              onChange={e => handleSearchChange(e.target.value)}
+              onKeyDown={handleSearch}
+              className="search-desktop-input"
+            />
+            <button
+              type="button"
+              aria-label="Search"
+              onClick={() => {
+                if (searchQuery.trim()) router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`)
+              }}
+              className="search-desktop-btn"
+            >
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+                <circle cx="6.5" cy="6.5" r="5" stroke="rgba(255,255,255,0.85)" strokeWidth="1.5"/>
+                <path d="M10.5 10.5L14 14" stroke="rgba(255,255,255,0.85)" strokeWidth="1.5" strokeLinecap="round"/>
+              </svg>
+            </button>
+          </div>
+
+          {/* Search icon (phone only) */}
+          <div className="search-mobile" style={{display: 'flex', alignItems: 'center',gap: '8px', position: 'relative'}}>
             {searchOpen && (
               <input
                 ref={searchRef}
@@ -149,11 +226,8 @@ export default function Nav() {
           <div className="user-wrap" style={{position: 'relative', zIndex: 200}}>
             {user ? (
               <>
-                <div className="user-icon" onClick={() => setDropdownOpen(!dropdownOpen)}>
-                  <svg width="18" height="18" viewBox="0 0 2424" fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="8" r="4"/>
-                    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
-                  </svg>
+                <div className="user-icon" onClick={() => setDropdownOpen(!dropdownOpen)} style={{color: '#FB7185', fontWeight: 600, fontSize: '15px', background: 'rgba(251,113,133,0.18)', borderColor: 'rgba(251,113,133,0.5)'}}>
+                  {(user.user_metadata?.full_name || user.email || 'D').trim().charAt(0).toUpperCase()}
                 </div>
                 {dropdownOpen && (
                   <div className="user-dropdown" style={{zIndex: 9999}}>
@@ -179,11 +253,12 @@ export default function Nav() {
                 )}
               </>
             ) : (
-              <a href="/signin" className="user-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <a href="/signin" className="signin-pill">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="8" r="4"/>
                   <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
                 </svg>
+                Sign in
               </a>
             )}
           </div>
@@ -217,48 +292,15 @@ export default function Nav() {
       {/* Mobile menu */}
       {menuOpen && (
         <div style={{
-          background: '#0E0A0D',
+          background: '#17141C',
           borderBottom: '1px solid rgba(255,255,255,0.08)',
           padding: '16px 20px',
           display: 'flex',
           flexDirection: 'column',
           gap: '4px',
-          position: 'relative',
-          zIndex: 100,
         }}
         className="mobile-menu"
         >
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: 'rgba(255,255,255,0.06)',
-            borderRadius: '8px',
-            padding: '10px 14px',
-            marginBottom: '8px',
-          }}>
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-              <circle cx="6.5" cy="6.5" r="5" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5"/>
-              <path d="M10.5 10.5L14 14" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5" strokeLinecap="round"/>
-            </svg>
-            <input
-              type="text"
-              placeholder="Search titles, actors, genres..."
-              value={searchQuery}
-              onChange={e => handleSearchChange(e.target.value)}
-              onKeyDown={handleSearch}
-              style={{
-                background: 'none',
-                border: 'none',
-                outline: 'none',
-                color: '#fff',
-                fontSize: '14px',
-                width: '100%',
-                fontFamily: 'inherit',
-              }}
-            />
-          </div>
-
           {[
             { label: 'Home', href: '/' },
             { label: 'New', href: '/recent' },
@@ -327,8 +369,29 @@ export default function Nav() {
           )}
         </div>
       )}
+      </div>
+
+      {/* On every page except the homepage, leave room for the fixed nav */}
+      {!isHome && <div aria-hidden="true" style={{height: navH}} />}
 
       <style>{`
+        .search-desktop { display: flex; align-items: center; width: 260px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: width 0.25s ease, background 0.2s ease, border-color 0.2s ease; }
+        .search-desktop:focus-within { width: 340px; background: rgba(255,255,255,0.16); border-color: rgba(251,113,133,0.6); }
+        .search-desktop-input { flex: 1; min-width: 0; background: none; border: none; outline: none; color: #fff; font-size: 14px; font-family: inherit; padding: 9px 4px 9px 14px; }
+        .search-desktop-input::placeholder { color: rgba(255,255,255,0.6); }
+        .search-desktop-btn { background: none; border: none; cursor: pointer; padding: 8px 12px; display: flex; align-items: center; }
+        .signin-pill { display: inline-flex; align-items: center; gap: 8px; background: #FB7185; color: #17141C; font-weight: 600; font-size: 14px; padding: 8px 18px; border-radius: 20px; text-decoration: none; white-space: nowrap; transition: filter 0.2s ease; }
+        .signin-pill:hover { filter: brightness(1.08); }
+        .search-mobile { display: none !important; }
+        @media (max-width: 640px) {
+          .site-nav { padding: 10px 20px !important; }
+          .site-nav .logo { font-size: 20px; font-weight: 700; margin-right: 0; }
+          .nav-right { flex: 1; min-width: 0; margin-left: 16px; gap: 10px; }
+          .search-desktop { flex: 1; width: auto; min-width: 0; border-radius: 10px; }
+          .search-desktop:focus-within { width: auto; }
+          .search-desktop-input { font-size: 16px; text-overflow: ellipsis; padding: 5px 4px 5px 12px; }
+          .search-desktop-btn { padding: 5px 10px; }
+        }
         @media (max-width: 640px) {
           .hamburger-btn { display: block !important; }
           .nav-links { display: none !important; }
