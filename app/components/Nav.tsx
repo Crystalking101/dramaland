@@ -105,6 +105,7 @@ export default function Nav() {
     { label: 'Home', href: '/' },
     { label: 'New', href: '/recent' },
     { label: 'Popular', href: '/trending' },
+    { label: 'Actors', href: '/actors' },
     { label: 'My List', href: '/mylist' },
   ]
 
@@ -305,6 +306,7 @@ export default function Nav() {
             { label: 'Home', href: '/' },
             { label: 'New', href: '/recent' },
             { label: 'Popular', href: '/trending' },
+            { label: 'Actors', href: '/actors' },
             { label: 'My List', href: '/mylist' },
           ].map(link => (
             <a
